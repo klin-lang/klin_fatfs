@@ -1,0 +1,9 @@
+module klin_fatfs
+import testing
+
+fn test_version_sizes() {
+    testing.assert_eq_i32(version(), 1)
+    testing.assert_eq_i32(sector_size(), 512)
+    testing.assert(fatfs_bytes() >= 512)
+    testing.assert(fil_bytes() >= 32)
+}

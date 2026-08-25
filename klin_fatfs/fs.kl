@@ -1,0 +1,138 @@
+/// ChaN FatFs R0.16 thin Klin client. Caller owns `FATFS` / `FIL` byte buffers.
+/// Disk: `use_ram` (host) or `bind` (SPI SD via `klin_sd_spi` / custom).
+/// Not Arduino `SD` / `File`. No Klin heap inside FatFs (ChaN uses caller work).
+module klin_fatfs
+
+@[link("ff.c")]
+@[link("klin_ff.c")]
+@[cimport, codename("klin_ff_version")]
+fn c_version(): i32
+
+@[cimport, codename("klin_ff_fatfs_bytes")]
+fn c_fatfs_bytes(): i32
+
+@[cimport, codename("klin_ff_fil_bytes")]
+fn c_fil_bytes(): i32
+
+@[cimport, codename("klin_ff_sector_size")]
+fn c_sector_size(): i32
+
+@[cimport, codename("klin_ff_mode_read")]
+fn c_mode_read(): i32
+
+@[cimport, codename("klin_ff_mode_write")]
+fn c_mode_write(): i32
+
+@[cimport, codename("klin_ff_mode_create_always")]
+fn c_mode_create_always(): i32
+
+@[cimport, codename("klin_ff_bind")]
+fn c_bind(
+    ctx: *mut u8,
+    init: fn(*mut u8): i32,
+    status: fn(*mut u8): i32,
+    read: fn(*mut u8,*mut u8,i32,i32): i32,
+    write: fn(*mut u8,*mut u8,i32,i32): i32,
+    ioctl: fn(*mut u8,i32,*mut u8): i32
+)
+
+@[cimport, codename("klin_ff_use_ram")]
+fn c_use_ram(buf: *mut u8, sectors: i32): i32
+
+@[cimport, codename("klin_ff_mount")]
+fn c_mount(fs: *mut u8): i32
+
+@[cimport, codename("klin_ff_mkfs")]
+fn c_mkfs(work: *mut u8, work_bytes: i32): i32
+
+@[cimport, codename("klin_ff_open")]
+fn c_open(fil: *mut u8, path: str, mode: i32): i32
+
+@[cimport, codename("klin_ff_read")]
+fn c_read(fil: *mut u8, buf: *mut u8, want: i32, got: *mut i32): i32
+
+@[cimport, codename("klin_ff_write")]
+fn c_write(fil: *mut u8, buf: *mut u8, len: i32, did: *mut i32): i32
+
+@[cimport, codename("klin_ff_close")]
+fn c_close(fil: *mut u8): i32
+
+@[cimport, codename("klin_ff_sync")]
+fn c_sync(fil: *mut u8): i32
+
+pub fn version(): i32 {
+    return c_version()
+}
+
+pub fn fatfs_bytes(): i32 {
+    return c_fatfs_bytes()
+}
+
+pub fn fil_bytes(): i32 {
+    return c_fil_bytes()
+}
+
+pub fn sector_size(): i32 {
+    return c_sector_size()
+}
+
+pub fn mode_read(): i32 {
+    return c_mode_read()
+}
+
+pub fn mode_write(): i32 {
+    return c_mode_write()
+}
+
+pub fn mode_create_always(): i32 {
+    return c_mode_create_always()
+}
+
+pub fn ok(): i32 {
+    return 0
+}
+
+/// Register sector-level disk ops (return `0` on success). Clears RAM-disk mode.
+pub fn bind(
+    ctx: *mut u8,
+    init: fn(*mut u8): i32,
+    status: fn(*mut u8): i32,
+    read: fn(*mut u8,*mut u8,i32,i32): i32,
+    write: fn(*mut u8,*mut u8,i32,i32): i32,
+    ioctl: fn(*mut u8,i32,*mut u8): i32
+) {
+    c_bind(ctx, init, status, read, write, ioctl)
+}
+
+/// Host/bring-up RAM disk. `buf` holds `sectors * 512` bytes; `sectors >= 64`.
+pub fn use_ram(buf: *mut u8, sectors: i32): i32 {
+    return c_use_ram(buf, sectors)
+}
+
+pub fn mount(fs: *mut u8): i32 {
+    return c_mount(fs)
+}
+
+pub fn mkfs(work: *mut u8, work_bytes: i32): i32 {
+    return c_mkfs(work, work_bytes)
+}
+
+pub fn open(fil: *mut u8, path: str, mode: i32): i32 {
+    return c_open(fil, path, mode)
+}
+
+pub fn read(fil: *mut u8, buf: *mut u8, want: i32, got: *mut i32): i32 {
+    return c_read(fil, buf, want, got)
+}
+
+pub fn write(fil: *mut u8, buf: *mut u8, len: i32, did: *mut i32): i32 {
+    return c_write(fil, buf, len, did)
+}
+
+pub fn close(fil: *mut u8): i32 {
+    return c_close(fil)
+}
+
+pub fn sync(fil: *mut u8): i32 {
+    return c_sync(fil)
+}

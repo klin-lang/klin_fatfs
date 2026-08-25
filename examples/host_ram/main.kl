@@ -1,0 +1,45 @@
+/// Host smoke: RAM disk → mkfs → write HELLO.TXT → read back.
+module app
+import klin_fatfs ff
+
+fn main() {
+    printf("klin_fatfs %d fatfs=%d fil=%d\n", ff.version(), ff.fatfs_bytes(), ff.fil_bytes())
+
+    let sectors = 128
+    let mut ram: [65536]u8
+    let rc0 = ff.use_ram(cast(*mut u8, &ram[0]), sectors)
+    printf("use_ram %d\n", rc0)
+
+    let mut work: [4096]u8
+    let rc1 = ff.mkfs(cast(*mut u8, &work[0]), 4096)
+    printf("mkfs %d\n", rc1)
+
+    let mut fs: [1024]u8
+    let rc2 = ff.mount(cast(*mut u8, &fs[0]))
+    printf("mount %d\n", rc2)
+
+    let mut fil: [256]u8
+    let rc3 = ff.open(cast(*mut u8, &fil[0]), "HELLO.TXT", ff.mode_create_always())
+    printf("open %d\n", rc3)
+
+    let mut msg: [5]u8
+    msg[0] = 'H'
+    msg[1] = 'i'
+    msg[2] = '!'
+    msg[3] = 10
+    msg[4] = 0
+    let mut did = 0
+    let rc4 = ff.write(cast(*mut u8, &fil[0]), cast(*mut u8, &msg[0]), 4, &did)
+    printf("write %d did=%d\n", rc4, did)
+    printf("sync %d\n", ff.sync(cast(*mut u8, &fil[0])))
+    printf("close %d\n", ff.close(cast(*mut u8, &fil[0])))
+
+    let mut fil2: [256]u8
+    let rc5 = ff.open(cast(*mut u8, &fil2[0]), "HELLO.TXT", ff.mode_read())
+    printf("reopen %d\n", rc5)
+    let mut out: [8]u8
+    let mut got = 0
+    let rc6 = ff.read(cast(*mut u8, &fil2[0]), cast(*mut u8, &out[0]), 4, &got)
+    printf("read %d got=%d bytes=%d %d %d %d\n", rc6, got, out[0], out[1], out[2], out[3])
+    printf("close2 %d\n", ff.close(cast(*mut u8, &fil2[0])))
+}
